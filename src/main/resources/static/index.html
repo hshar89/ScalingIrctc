@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IRCTC - Train Booking</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>IRCTC Train Booking</h1>
+            <div id="auth-status"></div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Auth Section: Login / Register -->
+        <section id="auth-section">
+            <div class="auth-tabs">
+                <button id="login-tab" class="tab-btn active">Login</button>
+                <button id="register-tab" class="tab-btn">Register</button>
+            </div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" placeholder="Enter username" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <input type="password" id="login-password" placeholder="Enter password" required>
+                </div>
+                <button type="submit">Login</button>
+                <p id="login-error" class="error hidden"></p>
+            </form>
+
+            <form id="register-form" class="hidden">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-firstname">First Name</label>
+                        <input type="text" id="reg-firstname" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-lastname">Last Name</label>
+                        <input type="text" id="reg-lastname" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="reg-age">Age</label>
+                        <input type="number" id="reg-age" min="1" max="120" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-gender">Gender</label>
+                        <select id="reg-gender" required>
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-username">Username</label>
+                    <input type="text" id="reg-username" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <input type="password" id="reg-password" required>
+                </div>
+                <button type="submit">Register</button>
+                <p id="register-error" class="error hidden"></p>
+                <p id="register-success" class="success hidden"></p>
+            </form>
+        </section>
+
+        <!-- Search Section (shown after login) -->
+        <section id="search-section" class="hidden">
+            <h2>Search Trains</h2>
+            <form id="search-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="from-station">From Station</label>
+                        <input type="text" id="from-station" placeholder="Type station name..." autocomplete="off">
+                        <ul id="from-suggestions" class="suggestions"></ul>
+                        <input type="hidden" id="from-station-id">
+                    </div>
+                    <div class="form-group">
+                        <label for="to-station">To Station</label>
+                        <input type="text" id="to-station" placeholder="Type station name..." autocomplete="off">
+                        <ul id="to-suggestions" class="suggestions"></ul>
+                        <input type="hidden" id="to-station-id">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="journey-date">Journey Date</label>
+                        <input type="date" id="journey-date">
+                    </div>
+                    <div class="form-group">
+                        <label for="booking-category">Booking Category</label>
+                        <select id="booking-category">
+                            <option value="GENERAL">General</option>
+                            <option value="TATKAL">Tatkal</option>
+                            <option value="PREMIUM_TATKAL">Premium Tatkal</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Search Trains</button>
+            </form>
+        </section>
+
+        <section id="results-section" class="hidden">
+            <h2>Available Trains</h2>
+            <table id="trains-table">
+                <thead>
+                    <tr>
+                        <th>Train No.</th>
+                        <th>Train Name</th>
+                        <th>Check Availability</th>
+                    </tr>
+                </thead>
+                <tbody id="trains-body"></tbody>
+            </table>
+        </section>
+
+        <section id="availability-section" class="hidden">
+            <h2>Seat Availability</h2>
+            <table id="availability-table">
+                <thead>
+                    <tr>
+                        <th>Coach Type</th>
+                        <th>Available Seats</th>
+                        <th>Book</th>
+                    </tr>
+                </thead>
+                <tbody id="availability-body"></tbody>
+            </table>
+        </section>
+
+        <section id="booking-section" class="hidden">
+            <h2>Book Ticket</h2>
+            <div id="booking-info" class="booking-info"></div>
+            <form id="booking-form">
+                <h3>Passengers</h3>
+                <div id="passengers-container"></div>
+                <button type="button" id="add-passenger-btn" class="btn-secondary">+ Add Passenger</button>
+
+                <h3>Payment</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="payment-mode">Payment Mode</label>
+                        <select id="payment-mode">
+                            <option value="UPI">UPI</option>
+                            <option value="CARD">Card</option>
+                            <option value="NET_BANKING">Net Banking</option>
+                            <option value="WALLET">Wallet</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row" style="margin-top: 1rem;">
+                    <button type="submit">Hold Seats &amp; Pay</button>
+                </div>
+            </form>
+        </section>
+
+        <section id="payment-section" class="hidden">
+            <h2>Processing Payment</h2>
+            <div id="payment-status">
+                <p class="processing-text">Processing your payment...</p>
+            </div>
+        </section>
+
+        <section id="booking-result-section" class="hidden">
+            <h2>Booking Confirmation</h2>
+            <div id="booking-result"></div>
+        </section>
+
+        <section id="my-bookings-section" class="hidden">
+            <h2>My Bookings</h2>
+            <div id="my-bookings-container"></div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
