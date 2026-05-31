@@ -20,12 +20,9 @@ import java.util.UUID;
 public class SearchServiceImpl implements SearchService {
 
     private static final Logger log = LoggerFactory.getLogger(SearchServiceImpl.class);
-    private final AvailabilityCacheService availabilityCacheService;
     private final ElasticsearchSearchService esSearchService;
 
-    public SearchServiceImpl(AvailabilityCacheService availabilityCacheService,
-                             ElasticsearchSearchService esSearchService) {
-        this.availabilityCacheService = availabilityCacheService;
+    public SearchServiceImpl(ElasticsearchSearchService esSearchService) {
         this.esSearchService = esSearchService;
     }
 
@@ -69,7 +66,7 @@ public class SearchServiceImpl implements SearchService {
                 """;
 
         List<Train> trains = new ArrayList<>();
-        try (Connection conn = DataSourceUtil.getConnection();
+        try (Connection conn = DataSourceUtil.getReadConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setObject(1, fromStation);
             ps.setObject(2, toStation);
@@ -123,7 +120,7 @@ public class SearchServiceImpl implements SearchService {
 
         List<Station> stations = new ArrayList<>();
         String pattern = prefix + "%";
-        try (Connection conn = DataSourceUtil.getConnection();
+        try (Connection conn = DataSourceUtil.getReadConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, pattern);
             ps.setString(2, pattern);
@@ -148,12 +145,11 @@ public class SearchServiceImpl implements SearchService {
     public List<TrainSeatAvailability> getTrainAvailability(UUID trainId, Date journeyDate,
                                                             UUID fromStation, UUID toStation) {
         LocalDate jDate = new java.sql.Date(journeyDate.getTime()).toLocalDate();
-        String journeyDateStr = jDate.toString();
 
-        // Resolve station orders (needed for both cache and DB paths)
+        // Resolve station orders
         short fromOrder;
         short toOrder;
-        try (Connection conn = DataSourceUtil.getConnection()) {
+        try (Connection conn = DataSourceUtil.getReadConnection()) {
             String stationOrderSql = """
                     SELECT st.station_order FROM station_train st
                     WHERE st.train_id = ? AND st.station_id = ?
@@ -179,75 +175,8 @@ public class SearchServiceImpl implements SearchService {
             throw new RuntimeException("Failed to resolve station orders", e);
         }
 
-        // Try Redis cache per coach type, fallback to DB per coach on miss
-        String[] coachTypes = {"AC1", "AC2", "SLEEPER", "GENERAL"};
-        List<TrainSeatAvailability> result = new ArrayList<>();
-        List<String> cacheMissCoachTypes = new ArrayList<>();
-
-        for (String coachType : coachTypes) {
-            AvailabilityCacheService.AvailabilitySnapshot snapshot =
-                    availabilityCacheService.getAvailability(trainId, journeyDateStr, coachType, fromOrder, toOrder);
-
-            if (snapshot.isCacheHit()) {
-                TrainSeatAvailability availability = new TrainSeatAvailability();
-                availability.setTrainId(trainId);
-                TrainSeatAvailability.PerCategoryAvailability categoryAvailability =
-                        new TrainSeatAvailability.PerCategoryAvailability();
-                categoryAvailability.setCategory(coachType);
-                categoryAvailability.setAvailableCapacity(snapshot.getAvailable());
-                categoryAvailability.setWaitlistCount(snapshot.getWaitlisted());
-                availability.setPerCategoryAvailability(categoryAvailability);
-                result.add(availability);
-            } else {
-                cacheMissCoachTypes.add(coachType);
-            }
-        }
-
-        if (cacheMissCoachTypes.isEmpty()) {
-            log.info("Availability fully served from cache for trainId={}, date={}", trainId, journeyDateStr);
-            return result;
-        }
-
-        // Fetch missing coach types from DB (return immediately to user)
-        log.info("Cache miss for coachTypes={}, fetching from DB for trainId={}", cacheMissCoachTypes, trainId);
-        List<TrainSeatAvailability> dbResults = getTrainAvailabilityFromDb(trainId, jDate, fromOrder, toOrder);
-
-        for (TrainSeatAvailability dbAvail : dbResults) {
-            String coachType = dbAvail.getPerCategoryAvailability().getCategory();
-            if (cacheMissCoachTypes.contains(coachType)) {
-                result.add(dbAvail);
-            }
-        }
-
-        // Emit cache warm event asynchronously (Kafka consumer will populate Redis)
-        emitCacheWarmEvent(trainId, journeyDateStr, cacheMissCoachTypes);
-
-        return result;
-    }
-
-    private void emitCacheWarmEvent(UUID trainId, String journeyDate, List<String> coachTypes) {
-        String outboxSql = """
-                INSERT INTO booking_event_outbox (id, event_type, aggregate_id, aggregate_type, payload)
-                VALUES (?::uuid, 'CACHE_WARM', ?, 'booking', ?::jsonb)
-                """;
-
-        String coachTypesJson = coachTypes.stream()
-                .map(ct -> "\"" + ct + "\"")
-                .toList().toString();
-        String payload = String.format(
-                "{\"trainId\":\"%s\",\"journeyDate\":\"%s\",\"coachTypes\":%s}",
-                trainId, journeyDate, coachTypesJson);
-        String aggregateKey = trainId + ":" + journeyDate;
-
-        try (Connection conn = DataSourceUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(outboxSql)) {
-            ps.setString(1, UUID.randomUUID().toString());
-            ps.setString(2, aggregateKey);
-            ps.setString(3, payload);
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            log.warn("Failed to emit CACHE_WARM event for trainId={}, date={}", trainId, journeyDate, e);
-        }
+        // Query read replica (in production, DataSourceUtil.getReadConnection())
+        return getTrainAvailabilityFromDb(trainId, jDate, fromOrder, toOrder);
     }
 
     private List<TrainSeatAvailability> getTrainAvailabilityFromDb(UUID trainId, LocalDate jDate,
@@ -284,7 +213,7 @@ public class SearchServiceImpl implements SearchService {
 
         List<TrainSeatAvailability> result = new ArrayList<>();
 
-        try (Connection conn = DataSourceUtil.getConnection();
+        try (Connection conn = DataSourceUtil.getReadConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setObject(1, trainId);
             ps.setDate(2, java.sql.Date.valueOf(jDate));

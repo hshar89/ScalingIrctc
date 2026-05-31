@@ -818,7 +818,7 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
         UUID currentBookingId = null;
         BookingSummary currentSummary = null;
 
-        try (Connection conn = DataSourceUtil.getConnection();
+        try (Connection conn = DataSourceUtil.getReadConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, userId.toString());
 
