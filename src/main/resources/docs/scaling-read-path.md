@@ -243,47 +243,191 @@ Maintain per-leg confirmed/waitlisted counters in Redis, updated by Kafka consum
 GET /availability → Redis (sub-ms) → fallback to DB on cache miss
 ```
 
-**Key Structure:**
-```
-leg:{trainId}:{journeyDate}:{coachType}:{legNumber}
-    → { "total": "18", "confirmed": "15", "waitlisted": "2" }
-    → TTL: (journeyDate - today + 1) days
-```
+#### Core Concept: Leg-based Counters
 
-**Availability Formula:**
+A "leg" is one hop between consecutive stations. A train with 7 stations has 6 legs:
 ```
-available = totalSeats - MAX(confirmed across all legs in requested segment)
+Leg 1: Station 1 → Station 2
+Leg 2: Station 2 → Station 3
+...
+Leg 6: Station 6 → Station 7
 ```
 
-**Events that update cache:**
+A booking for segment 1→4 occupies legs 1, 2, 3. A booking for segment 4→7 occupies legs 4, 5, 6. They don't conflict — same seat can be used by both (segment sharing).
 
-| Event | Action |
-|-------|--------|
-| BOOKING_CONFIRMED | HINCRBY confirmed +N per leg |
-| BOOKING_CANCELLED | HINCRBY confirmed -N per leg |
-| CACHE_WARM | HSET confirmed (absolute from DB, first time only) |
-
-**Cache warm flow:**
+Availability for a requested segment = total seats minus the most occupied leg in that segment (the bottleneck leg):
 ```
-Read request → cache miss → return DB result → emit CACHE_WARM event
-    → Kafka consumer picks up
-    → Dedup check (warmed:{key} NX EX 86400)
-    → If first warm: query DB, HSET absolute values
-    → If already warmed: skip
+Available for segment 3→6 = totalSeats - MAX(confirmed on leg 3, leg 4, leg 5)
 ```
 
-**Pros:**
-- Sub-millisecond reads
-- No load on any database for availability
-- Horizontally scalable (Redis Cluster)
+#### Key Structure
 
-**Cons:**
-- High complexity (cache warm, dedup, correction jobs)
-- Drift: HINCRBY can double-count on consumer crash/restart
-- Needs periodic correction job to HSET from DB (eventual consistency)
-- Dedup problem: atomic Redis dedup + increment requires Lua scripts
-- More failure modes: Redis down, stale cache, warm race conditions
-- Significantly more code to maintain
+```
+Key:   leg:{trainId}:{journeyDate}:{coachType}:{legNumber}
+Type:  Redis Hash
+Fields: { "total": "18", "confirmed": "15", "waitlisted": "2" }
+TTL:   (journeyDate - today + 1) days — auto-expires after journey
+```
+
+Example for Mandore Express AC1 on 2026-06-15:
+```
+leg:b2c3d4e5-...:2026-06-15:AC1:1 → { total: 18, confirmed: 18 }  (full for leg 1)
+leg:b2c3d4e5-...:2026-06-15:AC1:2 → { total: 18, confirmed: 18 }  (full for leg 2)
+leg:b2c3d4e5-...:2026-06-15:AC1:3 → { total: 18, confirmed: 15 }  (3 available for leg 3)
+leg:b2c3d4e5-...:2026-06-15:AC1:4 → { total: 18, confirmed: 10 }  (8 available for leg 4)
+leg:b2c3d4e5-...:2026-06-15:AC1:5 → { total: 18, confirmed: 5 }
+leg:b2c3d4e5-...:2026-06-15:AC1:6 → { total: 18, confirmed: 5 }
+```
+
+Query: "availability for segment 3→6?"
+```
+MAX(confirmed on legs 3, 4, 5) = MAX(15, 10, 5) = 15
+Available = 18 - 15 = 3
+```
+
+#### How Counters are Updated
+
+**On BOOKING_CONFIRMED event (from Kafka consumer):**
+```java
+// Booking for segment fromOrder=1, toOrder=4, confirmedCount=2
+for (int leg = 1; leg < 4; leg++) {
+    HINCRBY leg:{trainId}:{date}:{coachType}:{leg} "confirmed" 2
+}
+```
+
+**On BOOKING_CANCELLED event:**
+```java
+// Cancellation for segment fromOrder=1, toOrder=4, cancelledCount=1
+for (int leg = 1; leg < 4; leg++) {
+    HINCRBY leg:{trainId}:{date}:{coachType}:{leg} "confirmed" -1
+}
+```
+
+**Why HINCRBY works:** Redis is single-threaded. Concurrent increments from multiple consumers are serialized at the Redis level — no race conditions on the counter itself.
+
+#### Cache Warm: Solving the Cold Cache Problem
+
+The cache is empty until the first booking event for a train/date/coach flows through Kafka. But users query availability before any bookings are made for that day.
+
+**Flow:**
+```
+1. User requests availability
+2. Redis cache miss (no leg keys exist for this train/date/coach)
+3. Fall back to DB query → return result to user immediately
+4. Emit CACHE_WARM event to Kafka (via outbox table)
+5. Consumer picks up event
+6. Consumer queries DB for current state:
+     SELECT leg, status, COUNT(*) FROM (
+         SELECT generate_series(boarding_station_order, arrival_station_order - 1) AS leg, bd.status
+         FROM booking_detail bd JOIN booking b ...
+         WHERE status IN ('CONFIRMED', 'WAITLIST')
+     ) GROUP BY leg, status
+7. HSET absolute values into Redis (not HINCRBY — idempotent)
+8. SET dedup flag: "warmed:{trainId}:{date}:{coachType}" NX EX 86400
+9. Next request → cache hit
+```
+
+**Dedup flag:** Ensures only one warm runs per train/date/coach per day. Multiple CACHE_WARM events (from concurrent cache misses) are idempotent — second one sees the flag and skips.
+
+**HSET vs HINCRBY for warming:** Warm uses HSET (absolute) because it's loading historical state. After warming, Kafka events use HINCRBY (incremental) to keep the cache updated in real-time.
+
+#### The Dedup Problem (Critical Flaw)
+
+The Kafka consumer does:
+1. Read event
+2. HINCRBY in Redis
+3. Commit Kafka offset
+
+If the consumer crashes between step 2 and step 3:
+- On restart, it reprocesses the event (offset not committed)
+- HINCRBY runs again → counter double-counted
+
+**Attempted solutions:**
+
+**A. Dedup key before increment:**
+```java
+SET processed:{eventId} NX EX 86400 → if null, skip
+HINCRBY ...
+```
+Problem: crash between SET and HINCRBY → dedup key exists but counter never incremented (under-count).
+
+**B. Dedup key after increment:**
+```java
+HINCRBY ...
+SET processed:{eventId} EX 86400
+```
+Problem: crash between HINCRBY and SET → no dedup key → reprocesses → double-count.
+
+**C. Lua script (atomic dedup + increment):**
+```lua
+if redis.call('EXISTS', dedup_key) == 1 then return 0 end
+redis.call('SET', dedup_key, '1', 'EX', 86400)
+redis.call('HINCRBY', leg_key, field, count)
+return 1
+```
+Problem: a booking spans multiple legs (e.g., 6 legs). Can't atomically increment 6 different keys in one Lua script (different hash slots in Redis Cluster).
+
+**D. Periodic correction job:**
+Accept occasional double-counts. Run a job every 5 minutes that HSET absolute values from DB, correcting any drift.
+
+This is the approach we implemented — but it means:
+- Counter is eventually consistent (up to 5 min drift)
+- Correction job adds DB load (queries booking_detail for active trains)
+- Correction job needs ShedLock (only one pod runs it)
+- More moving parts to monitor and fail
+
+#### Why a Flat Counter Doesn't Work
+
+A simpler approach — one counter per train/date/coach — was considered first:
+```
+availability:{trainId}:{date}:{coachType} → { total: 18, booked: 15 }
+```
+
+**This breaks with segment sharing:**
+```
+18 seats booked for segment 1→4
+0 seats booked for segment 4→7
+
+Flat counter says: booked = 18, available = 0
+But for segment 4→7: actually 18 available!
+```
+
+The leg-based approach solves this but at the cost of 6 keys per coach type instead of 1.
+
+#### Scale Numbers
+
+```
+3000 trains × 4 coach types × 6 legs × 60 days = 4.3 million Redis keys
+Each key ~100 bytes (hash with 2-3 fields)
+Total memory: ~430 MB
+```
+
+Manageable for a single Redis instance. But add the dedup keys (one per event, 86400s TTL), warm flags, and operational overhead — it's a significant Redis deployment to maintain.
+
+#### Pros
+
+- Sub-millisecond reads (no DB involvement on cache hit)
+- No load on any database for availability queries
+- Horizontally scalable (Redis Cluster for more memory/throughput)
+- Real-time updates via Kafka (counter reflects booking within seconds)
+
+#### Cons
+
+- High complexity: leg counters + cache warm + dedup + correction job + monitoring
+- Drift: HINCRBY can double-count on consumer crash/restart (eventual consistency)
+- Dedup problem has no clean atomic solution across multiple legs
+- Needs periodic correction job (adds DB load, ShedLock, monitoring)
+- Cache miss on first query per train/date/coach (cold start latency)
+- More failure modes: Redis down (full fallback), stale counters, warm race conditions
+- ~500 lines of infrastructure code (AvailabilityCacheService, consumer updates, warm handler)
+- Operationally: must monitor counter drift, correction job health, Redis memory
+
+#### When This Approach Makes Sense
+
+- >100K availability queries/sec (read replica cannot handle the throughput)
+- Sub-millisecond latency is a hard requirement (real-time ticker display)
+- Multiple regions need local availability reads (Redis can replicate globally)
+- Read replicas are saturated and adding more is not cost-effective
 
 ### Decision: Approach A (Read Replica)
 
