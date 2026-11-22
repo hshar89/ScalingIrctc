@@ -56,8 +56,8 @@ public class SearchServiceImpl implements SearchService {
         String sql = """
                 SELECT DISTINCT t.id, t.name, t.train_number_up, t.train_number_down, t.effective_from, t.effective_to
                 FROM train t
-                JOIN station_train st_from ON st_from.train_id = t.id AND st_from.station_id = ?
-                JOIN station_train st_to ON st_to.train_id = t.id AND st_to.station_id = ?
+                JOIN train_route st_from ON st_from.train_id = t.id AND st_from.station_id = ?
+                JOIN train_route st_to ON st_to.train_id = t.id AND st_to.station_id = ?
                 WHERE st_from.station_order < st_to.station_order
                   AND st_from.""" + dayColumn + """
                   = true
@@ -151,7 +151,7 @@ public class SearchServiceImpl implements SearchService {
         short toOrder;
         try (Connection conn = DataSourceUtil.getReadConnection()) {
             String stationOrderSql = """
-                    SELECT st.station_order FROM station_train st
+                    SELECT st.station_order FROM train_route st
                     WHERE st.train_id = ? AND st.station_id = ?
                     """;
             try (PreparedStatement ps = conn.prepareStatement(stationOrderSql)) {
@@ -184,8 +184,8 @@ public class SearchServiceImpl implements SearchService {
         String sql = """
                 SELECT c.coach_type,
                        SUM(c.seats) AS total_seats,
-                       (SELECT COUNT(bd.booking_detail_id)
-                        FROM booking_detail bd
+                       (SELECT COUNT(bd.id)
+                        FROM booking_passenger bd
                         JOIN booking b ON b.booking_id = bd.booking_id
                         WHERE b.train_id = ?
                           AND b.journey_date = ?
@@ -196,8 +196,8 @@ public class SearchServiceImpl implements SearchService {
                               SELECT c2.id FROM coach c2 WHERE c2.train_id = ? AND c2.coach_type = c.coach_type
                           ))
                        ) AS booked_seats,
-                       (SELECT COUNT(bd.booking_detail_id)
-                        FROM booking_detail bd
+                       (SELECT COUNT(bd.id)
+                        FROM booking_passenger bd
                         JOIN booking b ON b.booking_id = bd.booking_id
                         WHERE b.train_id = ?
                           AND b.journey_date = ?

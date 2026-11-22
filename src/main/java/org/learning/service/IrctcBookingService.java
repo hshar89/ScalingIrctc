@@ -25,7 +25,7 @@ public interface IrctcBookingService {
                                     List<PassengerSeatSelection> passengers,
                                     BookingCategory bookingCategory);
 
-    CancelBookingResult cancelBooking(UUID userId, UUID bookingId, List<UUID> bookingDetailIds);
+    CancelBookingResult cancelBooking(UUID userId, UUID bookingId, List<UUID> bookingPassengerIds);
 
     List<BookingSummary> getUserBookings(UUID userId);
 

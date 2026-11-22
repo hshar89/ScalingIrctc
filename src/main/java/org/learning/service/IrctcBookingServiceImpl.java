@@ -60,13 +60,13 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
                 """;
 
         String insertDetailSql = """
-                INSERT INTO booking_detail (booking_detail_id, booking_id, passenger_id, seat_id, status, waitlist_number)
-                VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, ?)
+                INSERT INTO booking_passenger (id, booking_id, first_name, last_name, age, gender, seat_id, status, waitlist_number)
+                VALUES (?::uuid, ?::uuid, ?, ?, ?, ?, ?::uuid, ?, ?)
                 """;
 
         String nextWaitlistNumberSql = """
                 SELECT COALESCE(MAX(bd.waitlist_number), 0) + 1 AS next_wl
-                FROM booking_detail bd
+                FROM booking_passenger bd
                 JOIN booking b ON b.booking_id = bd.booking_id
                 WHERE b.train_id = ?::uuid AND b.journey_date = ? AND b.coach_type = ?
                   AND bd.status = 'WAITLIST'
@@ -192,24 +192,22 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
             try (PreparedStatement ps = conn.prepareStatement(insertDetailSql)) {
                 for (int i = 0; i < passengers.size(); i++) {
                     PassengerSeatSelection pss = passengers.get(i);
-                    UUID passengerId = getOrCreatePassenger(conn, userId,
-                            pss.getPassenger().getFirstName(),
-                            pss.getPassenger().getLastName(),
-                            pss.getPassenger().getAge(),
-                            pss.getPassenger().getGender().name());
                     ps.setString(1, UUID.randomUUID().toString());
                     ps.setString(2, bookingId.toString());
-                    ps.setString(3, passengerId.toString());
+                    ps.setString(3, pss.getPassenger().getFirstName());
+                    ps.setString(4, pss.getPassenger().getLastName());
+                    ps.setShort(5, (short) pss.getPassenger().getAge());
+                    ps.setString(6, pss.getPassenger().getGender().name());
 
                     if (confirmedIndex < confirmedSeatIds.size()) {
-                        ps.setString(4, confirmedSeatIds.get(confirmedIndex).toString());
-                        ps.setString(5, "CONFIRMED");
-                        ps.setNull(6, java.sql.Types.INTEGER);
+                        ps.setString(7, confirmedSeatIds.get(confirmedIndex).toString());
+                        ps.setString(8, "CONFIRMED");
+                        ps.setNull(9, java.sql.Types.INTEGER);
                         confirmedIndex++;
                     } else {
-                        ps.setNull(4, java.sql.Types.OTHER);
-                        ps.setString(5, "WAITLIST");
-                        ps.setInt(6, nextWaitlistNumber + waitlistIndex);
+                        ps.setNull(7, java.sql.Types.OTHER);
+                        ps.setString(8, "WAITLIST");
+                        ps.setInt(9, nextWaitlistNumber + waitlistIndex);
                         waitlistIndex++;
                     }
                     ps.addBatch();
@@ -282,7 +280,7 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
         Connection conn = null;
 
         String stationOrderSql = """
-                SELECT st.station_order FROM station_train st
+                SELECT st.station_order FROM train_route st
                 WHERE st.train_id = ? AND st.station_id = ?::uuid
                 """;
 
@@ -309,8 +307,8 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
                 """;
 
         String waitlistCountSql = """
-                SELECT COUNT(bd.booking_detail_id) AS wl_count
-                FROM booking_detail bd
+                SELECT COUNT(bd.id) AS wl_count
+                FROM booking_passenger bd
                 JOIN booking b ON b.booking_id = bd.booking_id
                 WHERE b.train_id = ?::uuid
                   AND b.journey_date = ?
@@ -513,46 +511,6 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
         }
     }
 
-    private UUID getOrCreatePassenger(Connection conn, UUID userId, String firstName,
-                                      String lastName, int age, String gender) throws SQLException {
-
-        String upsertSql = """
-                WITH ins AS (
-                    INSERT INTO passenger (passenger_id, user_id, first_name, last_name, age, gender)
-                    VALUES (?::uuid, ?::uuid, ?, ?, ?, ?)
-                    ON CONFLICT (user_id, first_name, last_name, age, gender) DO NOTHING
-                    RETURNING passenger_id
-                )
-                SELECT passenger_id FROM ins
-                UNION ALL
-                SELECT passenger_id FROM passenger
-                WHERE user_id = ?::uuid AND first_name = ? AND last_name = ? AND age = ? AND gender = ?
-                LIMIT 1
-                """;
-
-        try (PreparedStatement ps = conn.prepareStatement(upsertSql)) {
-            UUID newPassengerId = UUID.randomUUID();
-            ps.setString(1, newPassengerId.toString());
-            ps.setString(2, userId.toString());
-            ps.setString(3, firstName);
-            ps.setString(4, lastName);
-            ps.setShort(5, (short) age);
-            ps.setString(6, gender);
-
-            ps.setString(7, userId.toString());
-            ps.setString(8, firstName);
-            ps.setString(9, lastName);
-            ps.setShort(10, (short) age);
-            ps.setString(11, gender);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getObject("passenger_id", UUID.class);
-                }
-            }
-        }
-        throw new RuntimeException("Failed to get or create passenger");
-    }
 
     private List<UUID> selectAvailableSeats(Connection conn, List<UUID> coachIds,
                                             LocalDate jDate, short fromOrder,
@@ -563,7 +521,7 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
                 FROM seat s
                 WHERE s.coach_id = ANY(?)
                   AND s.id NOT IN (
-                      SELECT bd.seat_id FROM booking_detail bd
+                      SELECT bd.seat_id FROM booking_passenger bd
                       JOIN booking b ON b.booking_id = bd.booking_id
                       WHERE b.train_id = ?
                         AND b.journey_date = ?
@@ -610,7 +568,7 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
     }
 
     @Override
-    public CancelBookingResult cancelBooking(UUID userId, UUID bookingId, List<UUID> bookingDetailIds) {
+    public CancelBookingResult cancelBooking(UUID userId, UUID bookingId, List<UUID> bookingPassengerIds) {
         Connection conn = null;
 
         String verifyOwnershipSql = """
@@ -621,8 +579,8 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
                 """;
 
         String cancelDetailsSql = """
-                UPDATE booking_detail SET status = 'CANCELLED'
-                WHERE booking_detail_id = ?::uuid
+                UPDATE booking_passenger SET status = 'CANCELLED'
+                WHERE id = ?::uuid
                   AND booking_id = ?::uuid
                   AND status IN ('CONFIRMED', 'WAITLIST')
                 """;
@@ -630,17 +588,17 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
         String refundAmountSql = """
                 SELECT COALESCE(SUM(bp.amount), 0) AS refund_amount
                 FROM booking_payment bp
-                WHERE bp.booking_detail_id = ?::uuid AND bp.payment_status = 'SUCCESS'
+                WHERE bp.booking_passenger_id = ?::uuid AND bp.payment_status = 'SUCCESS'
                 """;
 
         String markRefundInitiatedSql = """
                 UPDATE booking_payment SET payment_status = 'REFUND_INITIATED'
-                WHERE booking_detail_id = ?::uuid AND payment_status = 'SUCCESS'
+                WHERE booking_passenger_id = ?::uuid AND payment_status = 'SUCCESS'
                 """;
 
         String markRefundedSql = """
                 UPDATE booking_payment SET payment_status = 'REFUNDED'
-                WHERE booking_detail_id = ?::uuid AND payment_status = 'REFUND_INITIATED'
+                WHERE booking_passenger_id = ?::uuid AND payment_status = 'REFUND_INITIATED'
                 """;
 
         try {
@@ -675,7 +633,7 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
             BigDecimal totalRefund = BigDecimal.ZERO;
             List<UUID> cancelledDetailIds = new ArrayList<>();
 
-            for (UUID detailId : bookingDetailIds) {
+            for (UUID detailId : bookingPassengerIds) {
                 try (PreparedStatement ps = conn.prepareStatement(cancelDetailsSql)) {
                     ps.setString(1, detailId.toString());
                     ps.setString(2, bookingId.toString());
@@ -771,7 +729,7 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
             log.info("Cancelled {} booking details for bookingId={}, refund={}",
                     cancelledCount, bookingId, totalRefund);
 
-            CancelBookingResult.Status status = cancelledCount == bookingDetailIds.size()
+            CancelBookingResult.Status status = cancelledCount == bookingPassengerIds.size()
                     ? CancelBookingResult.Status.SUCCESS
                     : CancelBookingResult.Status.PARTIAL;
 
@@ -801,14 +759,13 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
                 SELECT b.booking_id, t.name AS train_name, t.train_number_up,
                        s_from.name AS from_station, s_to.name AS to_station,
                        b.journey_date, b.coach_type, b.booking_type, b.booking_amount,
-                       bd.booking_detail_id, p.first_name, p.last_name,
+                       bd.id, bd.first_name, bd.last_name,
                        bd.status, seat.seat_number, bd.waitlist_number
                 FROM booking b
                 JOIN train t ON t.id = b.train_id
                 JOIN station s_from ON s_from.id = b.boarding_station
                 JOIN station s_to ON s_to.id = b.arrival_station
-                JOIN booking_detail bd ON bd.booking_id = b.booking_id
-                JOIN passenger p ON p.passenger_id = bd.passenger_id
+                JOIN booking_passenger bd ON bd.booking_id = b.booking_id
                 LEFT JOIN seat ON seat.id = bd.seat_id
                 WHERE b.booked_by = ?::uuid
                 ORDER BY b.journey_date DESC, b.booking_date DESC
@@ -843,7 +800,7 @@ public class IrctcBookingServiceImpl implements IrctcBookingService {
                     }
 
                     BookingSummary.PassengerDetail passenger = new BookingSummary.PassengerDetail(
-                            rs.getObject("booking_detail_id", UUID.class),
+                            rs.getObject("id", UUID.class),
                             rs.getString("first_name"),
                             rs.getString("last_name"),
                             rs.getString("status"),

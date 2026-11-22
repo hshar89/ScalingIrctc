@@ -13,7 +13,7 @@ INSERT INTO "user" (id, user_name, password, first_name, last_name, age, gender)
 ('f1f1f1f1-0001-4000-8000-000000000005', 'user5', '$2a$10$dummyhash5', 'Vikram', 'Patel', 40, 'M');
 
 -- Passengers
-INSERT INTO passenger (passenger_id, user_id, first_name, last_name, age, gender) VALUES
+-- REMOVED: INSERT INTO passenger (passenger_id, user_id, first_name, last_name, age, gender) VALUES
 ('a1a1a1a1-0001-4000-8000-000000000001', 'f1f1f1f1-0001-4000-8000-000000000001', 'Amit', 'Sharma', 30, 'M'),
 ('a1a1a1a1-0001-4000-8000-000000000002', 'f1f1f1f1-0001-4000-8000-000000000002', 'Priya', 'Singh', 28, 'F'),
 ('a1a1a1a1-0001-4000-8000-000000000003', 'f1f1f1f1-0001-4000-8000-000000000003', 'Rahul', 'Kumar', 35, 'M'),
@@ -27,7 +27,7 @@ INSERT INTO booking (booking_id, booked_by, booking_date, booking_amount, boardi
  'a1b2c3d4-0001-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000007',
  1, 7, '2026-06-15', 'b2c3d4e5-0001-4000-8000-000000000001', 'AC1', 'GENERAL');
 
-INSERT INTO booking_detail (booking_detail_id, booking_id, passenger_id, seat_id, status, waitlist_number) VALUES
+INSERT INTO booking_passenger (id, booking_id, first_name, last_name, age, gender, seat_id, status, waitlist_number) VALUES
 ('d0d0d0d0-0001-4000-8000-000000000001', 'b0b0b0b0-0001-4000-8000-000000000001',
  'a1a1a1a1-0001-4000-8000-000000000001', 'e5f6a7b8-0001-4000-8000-000000000001', 'CONFIRMED', NULL);
 
@@ -38,7 +38,7 @@ INSERT INTO booking (booking_id, booked_by, booking_date, booking_amount, boardi
  'a1b2c3d4-0001-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000004',
  1, 4, '2026-06-15', 'b2c3d4e5-0001-4000-8000-000000000001', 'AC1', 'GENERAL');
 
-INSERT INTO booking_detail (booking_detail_id, booking_id, passenger_id, seat_id, status, waitlist_number) VALUES
+INSERT INTO booking_passenger (id, booking_id, first_name, last_name, age, gender, seat_id, status, waitlist_number) VALUES
 ('d0d0d0d0-0001-4000-8000-000000000002', 'b0b0b0b0-0001-4000-8000-000000000002',
  'a1a1a1a1-0001-4000-8000-000000000002', 'e5f6a7b8-0001-4000-8000-000000000002', 'CONFIRMED', NULL);
 
@@ -49,7 +49,7 @@ INSERT INTO booking (booking_id, booked_by, booking_date, booking_amount, boardi
  'a1b2c3d4-0001-4000-8000-000000000004', 'a1b2c3d4-0001-4000-8000-000000000007',
  4, 7, '2026-06-15', 'b2c3d4e5-0001-4000-8000-000000000001', 'AC1', 'GENERAL');
 
-INSERT INTO booking_detail (booking_detail_id, booking_id, passenger_id, seat_id, status, waitlist_number) VALUES
+INSERT INTO booking_passenger (id, booking_id, first_name, last_name, age, gender, seat_id, status, waitlist_number) VALUES
 ('d0d0d0d0-0001-4000-8000-000000000003', 'b0b0b0b0-0001-4000-8000-000000000003',
  'a1a1a1a1-0001-4000-8000-000000000003', 'e5f6a7b8-0001-4000-8000-000000000002', 'CONFIRMED', NULL);
 
@@ -61,7 +61,7 @@ INSERT INTO booking (booking_id, booked_by, booking_date, booking_amount, boardi
  'a1b2c3d4-0001-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000007',
  1, 7, '2026-06-15', 'b2c3d4e5-0001-4000-8000-000000000001', 'AC1', 'GENERAL');
 
-INSERT INTO passenger (passenger_id, user_id, first_name, last_name, age, gender) VALUES
+-- REMOVED: INSERT INTO passenger (passenger_id, user_id, first_name, last_name, age, gender) VALUES
 ('a1a1a1a1-0001-4000-8000-000000000010', 'f1f1f1f1-0001-4000-8000-000000000001', 'Filler', 'P03', 30, 'M'),
 ('a1a1a1a1-0001-4000-8000-000000000011', 'f1f1f1f1-0001-4000-8000-000000000001', 'Filler', 'P04', 30, 'M'),
 ('a1a1a1a1-0001-4000-8000-000000000012', 'f1f1f1f1-0001-4000-8000-000000000001', 'Filler', 'P05', 30, 'M'),
@@ -79,7 +79,7 @@ INSERT INTO passenger (passenger_id, user_id, first_name, last_name, age, gender
 ('a1a1a1a1-0001-4000-8000-000000000024', 'f1f1f1f1-0001-4000-8000-000000000001', 'Filler', 'P17', 30, 'M'),
 ('a1a1a1a1-0001-4000-8000-000000000025', 'f1f1f1f1-0001-4000-8000-000000000001', 'Filler', 'P18', 30, 'M');
 
-INSERT INTO booking_detail (booking_detail_id, booking_id, passenger_id, seat_id, status, waitlist_number) VALUES
+INSERT INTO booking_passenger (id, booking_id, first_name, last_name, age, gender, seat_id, status, waitlist_number) VALUES
 ('d0d0d0d0-0001-4000-8000-000000000010', 'b0b0b0b0-0001-4000-8000-000000000004', 'a1a1a1a1-0001-4000-8000-000000000010', 'e5f6a7b8-0001-4000-8000-000000000003', 'CONFIRMED', NULL),
 ('d0d0d0d0-0001-4000-8000-000000000011', 'b0b0b0b0-0001-4000-8000-000000000004', 'a1a1a1a1-0001-4000-8000-000000000011', 'e5f6a7b8-0001-4000-8000-000000000004', 'CONFIRMED', NULL),
 ('d0d0d0d0-0001-4000-8000-000000000012', 'b0b0b0b0-0001-4000-8000-000000000004', 'a1a1a1a1-0001-4000-8000-000000000012', 'e5f6a7b8-0001-4000-8000-000000000005', 'CONFIRMED', NULL),
@@ -106,7 +106,7 @@ INSERT INTO booking (booking_id, booked_by, booking_date, booking_amount, boardi
  'a1b2c3d4-0001-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000007',
  1, 7, '2026-06-15', 'b2c3d4e5-0001-4000-8000-000000000001', 'AC1', 'GENERAL');
 
-INSERT INTO booking_detail (booking_detail_id, booking_id, passenger_id, seat_id, status, waitlist_number) VALUES
+INSERT INTO booking_passenger (id, booking_id, first_name, last_name, age, gender, seat_id, status, waitlist_number) VALUES
 ('d0d0d0d0-0001-4000-8000-000000000030', 'b0b0b0b0-0001-4000-8000-000000000005',
  'a1a1a1a1-0001-4000-8000-000000000004', NULL, 'WAITLIST', 1);
 
@@ -117,7 +117,7 @@ INSERT INTO booking (booking_id, booked_by, booking_date, booking_amount, boardi
  'a1b2c3d4-0001-4000-8000-000000000003', 'a1b2c3d4-0001-4000-8000-000000000006',
  3, 6, '2026-06-15', 'b2c3d4e5-0001-4000-8000-000000000001', 'AC1', 'GENERAL');
 
-INSERT INTO booking_detail (booking_detail_id, booking_id, passenger_id, seat_id, status, waitlist_number) VALUES
+INSERT INTO booking_passenger (id, booking_id, first_name, last_name, age, gender, seat_id, status, waitlist_number) VALUES
 ('d0d0d0d0-0001-4000-8000-000000000031', 'b0b0b0b0-0001-4000-8000-000000000006',
  'a1a1a1a1-0001-4000-8000-000000000005', NULL, 'WAITLIST', 2);
 

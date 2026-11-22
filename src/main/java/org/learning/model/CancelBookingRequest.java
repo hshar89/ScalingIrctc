@@ -6,7 +6,7 @@ import java.util.UUID;
 public class CancelBookingRequest {
     private UUID userId;
     private UUID bookingId;
-    private List<UUID> bookingDetailIds;
+    private List<UUID> bookingPassengerIds;
 
     public CancelBookingRequest() {
     }
@@ -27,11 +27,11 @@ public class CancelBookingRequest {
         this.bookingId = bookingId;
     }
 
-    public List<UUID> getBookingDetailIds() {
-        return bookingDetailIds;
+    public List<UUID> getBookingPassengerIds() {
+        return bookingPassengerIds;
     }
 
-    public void setBookingDetailIds(List<UUID> bookingDetailIds) {
-        this.bookingDetailIds = bookingDetailIds;
+    public void setBookingPassengerIds(List<UUID> bookingPassengerIds) {
+        this.bookingPassengerIds = bookingPassengerIds;
     }
 }

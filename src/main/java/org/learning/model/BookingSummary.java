@@ -18,7 +18,7 @@ public class BookingSummary {
     private List<PassengerDetail> passengers;
 
     public static class PassengerDetail {
-        private UUID bookingDetailId;
+        private UUID bookingPassengerId;
         private String firstName;
         private String lastName;
         private String status;
@@ -28,9 +28,9 @@ public class BookingSummary {
         public PassengerDetail() {
         }
 
-        public PassengerDetail(UUID bookingDetailId, String firstName, String lastName,
+        public PassengerDetail(UUID bookingPassengerId, String firstName, String lastName,
                                String status, Integer seatNumber, Integer waitlistNumber) {
-            this.bookingDetailId = bookingDetailId;
+            this.bookingPassengerId = bookingPassengerId;
             this.firstName = firstName;
             this.lastName = lastName;
             this.status = status;
@@ -38,12 +38,12 @@ public class BookingSummary {
             this.waitlistNumber = waitlistNumber;
         }
 
-        public UUID getBookingDetailId() {
-            return bookingDetailId;
+        public UUID getBookingPassengerId() {
+            return bookingPassengerId;
         }
 
-        public void setBookingDetailId(UUID bookingDetailId) {
-            this.bookingDetailId = bookingDetailId;
+        public void setBookingPassengerId(UUID bookingPassengerId) {
+            this.bookingPassengerId = bookingPassengerId;
         }
 
         public String getFirstName() {

@@ -195,7 +195,7 @@ public class BookingEventConsumer {
         try (Connection conn = DataSourceUtil.getConnection()) {
             // Get total legs for this train (number of stations - 1)
             int totalLegs = 0;
-            String legCountSql = "SELECT MAX(station_order) - 1 AS total_legs FROM station_train WHERE train_id = ?::uuid";
+            String legCountSql = "SELECT MAX(station_order) - 1 AS total_legs FROM train_route WHERE train_id = ?::uuid";
             try (PreparedStatement ps = conn.prepareStatement(legCountSql)) {
                 ps.setString(1, trainId);
                 try (ResultSet rs = ps.executeQuery()) {
@@ -234,7 +234,7 @@ public class BookingEventConsumer {
                         FROM (
                             SELECT generate_series(b.boarding_station_order, b.arrival_station_order - 1) AS leg,
                                    bd.status
-                            FROM booking_detail bd
+                            FROM booking_passenger bd
                             JOIN booking b ON b.booking_id = bd.booking_id
                             WHERE b.train_id = ?::uuid
                               AND b.journey_date = ?
@@ -274,18 +274,18 @@ public class BookingEventConsumer {
         String findFreedSeatsSql = """
                 SELECT bd.seat_id, b.train_id, b.journey_date, b.coach_type,
                        b.boarding_station_order, b.arrival_station_order
-                FROM booking_detail bd
+                FROM booking_passenger bd
                 JOIN booking b ON b.booking_id = bd.booking_id
-                WHERE bd.booking_detail_id = ?::uuid
+                WHERE bd.id = ?::uuid
                   AND bd.status = 'CANCELLED'
                   AND bd.seat_id IS NOT NULL
                 """;
 
         String findAllWaitlistedSql = """
-                SELECT bd.booking_detail_id, bd.waitlist_number,
+                SELECT bd.id, bd.waitlist_number,
                        b.boarding_station_order AS wl_boarding_order,
                        b.arrival_station_order AS wl_arrival_order
-                FROM booking_detail bd
+                FROM booking_passenger bd
                 JOIN booking b ON b.booking_id = bd.booking_id
                 WHERE bd.status = 'WAITLIST'
                   AND b.train_id = ?::uuid
@@ -298,7 +298,7 @@ public class BookingEventConsumer {
 
         String checkSeatFreeSql = """
                 SELECT COUNT(*) AS overlap_count
-                FROM booking_detail bd
+                FROM booking_passenger bd
                 JOIN booking b ON b.booking_id = bd.booking_id
                 WHERE bd.seat_id = ?::uuid
                   AND bd.status = 'CONFIRMED'
@@ -309,13 +309,13 @@ public class BookingEventConsumer {
                 """;
 
         String promoteSql = """
-                UPDATE booking_detail
+                UPDATE booking_passenger
                 SET status = 'CONFIRMED', seat_id = ?::uuid, waitlist_number = NULL
-                WHERE booking_detail_id = ?::uuid AND status = 'WAITLIST'
+                WHERE id = ?::uuid AND status = 'WAITLIST'
                 """;
 
         String renumberSql = """
-                UPDATE booking_detail bd
+                UPDATE booking_passenger bd
                 SET waitlist_number = waitlist_number - 1
                 FROM booking b
                 WHERE bd.booking_id = b.booking_id
@@ -369,7 +369,7 @@ public class BookingEventConsumer {
                     ps.setShort(5, boardingOrder);
                     try (ResultSet rs = ps.executeQuery()) {
                         while (rs.next()) {
-                            wlDetailIds.add(rs.getObject("booking_detail_id", UUID.class));
+                            wlDetailIds.add(rs.getObject("id", UUID.class));
                             wlNumbers.add(rs.getInt("waitlist_number"));
                             wlBoardingOrders.add(rs.getShort("wl_boarding_order"));
                             wlArrivalOrders.add(rs.getShort("wl_arrival_order"));
@@ -423,7 +423,7 @@ public class BookingEventConsumer {
                         ps.executeUpdate();
                     }
 
-                    log.info("Promoted bookingDetailId={} to seat={}, renumbered remaining waitlist",
+                    log.info("Promoted bookingPassengerId={} to seat={}, renumbered remaining waitlist",
                             promotedDetailId, seatId);
                     promoted = true;
                     break;

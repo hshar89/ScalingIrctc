@@ -21,13 +21,13 @@ public class WaitlistPromotionJob {
     private static final String FIND_CANCELLED_SEATS_SQL = """
             SELECT bd.seat_id, b.train_id, b.journey_date, b.coach_type,
                    b.boarding_station_order, b.arrival_station_order
-            FROM booking_detail bd
+            FROM booking_passenger bd
             JOIN booking b ON b.booking_id = bd.booking_id
             WHERE bd.status = 'CANCELLED'
               AND bd.seat_id IS NOT NULL
               AND b.journey_date >= CURRENT_DATE
               AND NOT EXISTS (
-                  SELECT 1 FROM booking_detail bd2
+                  SELECT 1 FROM booking_passenger bd2
                   JOIN booking b2 ON b2.booking_id = bd2.booking_id
                   WHERE bd2.seat_id = bd.seat_id
                     AND bd2.status = 'CONFIRMED'
@@ -39,8 +39,8 @@ public class WaitlistPromotionJob {
             """;
 
     private static final String FIND_NEXT_WAITLISTED_SQL = """
-            SELECT bd.booking_detail_id, bd.booking_id
-            FROM booking_detail bd
+            SELECT bd.id, bd.booking_id
+            FROM booking_passenger bd
             JOIN booking b ON b.booking_id = bd.booking_id
             WHERE bd.status = 'WAITLIST'
               AND b.train_id = ?::uuid
@@ -53,9 +53,9 @@ public class WaitlistPromotionJob {
             """;
 
     private static final String PROMOTE_SQL = """
-            UPDATE booking_detail
+            UPDATE booking_passenger
             SET status = 'CONFIRMED', seat_id = ?::uuid, waitlist_number = NULL
-            WHERE booking_detail_id = ?::uuid AND status = 'WAITLIST'
+            WHERE id = ?::uuid AND status = 'WAITLIST'
             """;
 
     @Scheduled(fixedDelay = 30000)
@@ -87,15 +87,15 @@ public class WaitlistPromotionJob {
 
                         try (ResultSet wlRs = findWaitlist.executeQuery()) {
                             if (wlRs.next()) {
-                                UUID bookingDetailId = wlRs.getObject("booking_detail_id", UUID.class);
+                                UUID bookingPassengerId = wlRs.getObject("id", UUID.class);
 
                                 try (PreparedStatement promote = conn.prepareStatement(PROMOTE_SQL)) {
                                     promote.setString(1, seatId.toString());
-                                    promote.setString(2, bookingDetailId.toString());
+                                    promote.setString(2, bookingPassengerId.toString());
                                     int updated = promote.executeUpdate();
                                     if (updated > 0) {
                                         promoted++;
-                                        log.info("Promoted bookingDetailId={} to seat={}", bookingDetailId, seatId);
+                                        log.info("Promoted bookingPassengerId={} to seat={}", bookingPassengerId, seatId);
                                     }
                                 }
                             }

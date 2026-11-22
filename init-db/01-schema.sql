@@ -19,12 +19,15 @@ CREATE TABLE train (
     effective_to DATE
 );
 
-CREATE TABLE station_train (
+CREATE TABLE train_route (
     id UUID PRIMARY KEY,
     station_id UUID REFERENCES station(id),
     train_id UUID REFERENCES train(id),
     platform_id UUID REFERENCES platform(id),
     station_order SMALLINT NOT NULL,
+    arrival_time TIME,
+    departure_time TIME,
+    distance_km INTEGER NOT NULL DEFAULT 0,
     runs_mon BOOLEAN NOT NULL DEFAULT true,
     runs_tue BOOLEAN NOT NULL DEFAULT true,
     runs_wed BOOLEAN NOT NULL DEFAULT true,
@@ -38,7 +41,9 @@ CREATE TABLE coach (
     id UUID PRIMARY KEY,
     seats INTEGER NOT NULL,
     train_id UUID REFERENCES train(id),
-    coach_type VARCHAR(10) NOT NULL CHECK (coach.coach_type IN ('AC2', 'SLEEPER', 'GENERAL', 'AC1'))
+    coach_type VARCHAR(10) NOT NULL CHECK (coach.coach_type IN ('AC2', 'SLEEPER', 'GENERAL', 'AC1')),
+    has_tatkal BOOLEAN NOT NULL DEFAULT false,
+    tatkal_quota INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE seat (
@@ -58,15 +63,6 @@ CREATE TABLE "user" (
     gender VARCHAR(1) NOT NULL CHECK (gender IN ('M', 'F'))
 );
 
-CREATE TABLE passenger (
-    passenger_id UUID PRIMARY KEY,
-    user_id UUID REFERENCES "user"(id),
-    first_name VARCHAR(100) NOT NULL,
-    last_name VARCHAR(100) NOT NULL,
-    age SMALLINT NOT NULL,
-    gender VARCHAR(1) NOT NULL CHECK (gender IN ('M', 'F')),
-    UNIQUE (user_id, first_name, last_name, age, gender)
-);
 
 CREATE TABLE booking (
     booking_id UUID PRIMARY KEY,
@@ -80,13 +76,20 @@ CREATE TABLE booking (
     journey_date DATE NOT NULL,
     train_id UUID REFERENCES train(id),
     coach_type VARCHAR(10) NOT NULL,
-    booking_type VARCHAR(10) NOT NULL CHECK (booking_type IN ('TATKAL', 'GENERAL', 'PASS', 'PTO'))
+    booking_type VARCHAR(10) NOT NULL CHECK (booking_type IN ('TATKAL', 'GENERAL', 'PASS', 'PTO')),
+    pnr VARCHAR(10) UNIQUE,
+    confirmed_at TIMESTAMPTZ,
+    cancelled_at TIMESTAMPTZ,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE TABLE booking_detail (
-    booking_detail_id UUID PRIMARY KEY,
+CREATE TABLE booking_passenger (
+    id UUID PRIMARY KEY,
     booking_id UUID REFERENCES booking(booking_id),
-    passenger_id UUID REFERENCES passenger(passenger_id),
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    age SMALLINT NOT NULL,
+    gender VARCHAR(1) NOT NULL CHECK (gender IN ('M', 'F')),
     seat_id UUID REFERENCES seat(id),
     status VARCHAR(10) NOT NULL CHECK (status IN ('CONFIRMED', 'RAC', 'WAITLIST', 'CANCELLED')),
     waitlist_number INTEGER
@@ -95,13 +98,20 @@ CREATE TABLE booking_detail (
 CREATE TABLE booking_payment (
     id UUID PRIMARY KEY,
     booking_id UUID REFERENCES booking(booking_id),
-    booking_detail_id UUID REFERENCES booking_detail(booking_detail_id),
+    booking_passenger_id UUID REFERENCES booking_passenger(id),
     amount NUMERIC(10,2) NOT NULL,
     payment_mode VARCHAR(20) NOT NULL CHECK (payment_mode IN ('UPI', 'CARD', 'NET_BANKING', 'WALLET')),
     payment_gateway VARCHAR(50) NOT NULL,
     payment_status VARCHAR(20) NOT NULL CHECK (payment_status IN ('PENDING', 'SUCCESS', 'FAILED', 'REFUND_INITIATED', 'REFUNDED')),
     transaction_id VARCHAR(100),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    initiated_at TIMESTAMPTZ DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    failure_reason TEXT,
+    refund_id VARCHAR(100),
+    refund_amount DECIMAL(10, 2),
+    refund_initiated_at TIMESTAMPTZ,
+    refund_completed_at TIMESTAMPTZ
 );
 
 CREATE TABLE seat_hold (
@@ -147,12 +157,12 @@ FOR EACH ROW
 EXECUTE FUNCTION update_booking_amount();
 
 CREATE INDEX idx_booking_segment ON booking (train_id, journey_date, boarding_station_order, arrival_station_order);
-CREATE INDEX idx_booking_detail_seat ON booking_detail (booking_id, seat_id, status);
-CREATE INDEX idx_booking_detail_waitlist ON booking_detail (booking_id, status, waitlist_number) WHERE status = 'WAITLIST';
+CREATE INDEX idx_booking_passenger_seat ON booking_passenger (booking_id, seat_id, status);
+CREATE INDEX idx_booking_passenger_waitlist ON booking_passenger (booking_id, status, waitlist_number) WHERE status = 'WAITLIST';
 CREATE INDEX idx_seat_hold_train_date ON seat_hold (train_id, journey_date);
 CREATE INDEX idx_seat_coach ON seat (coach_id, seat_number);
 CREATE INDEX idx_coach_train ON coach (train_id, coach_type);
-CREATE INDEX idx_station_train_lookup ON station_train (train_id, station_id);
+CREATE INDEX idx_train_route_lookup ON train_route (train_id, station_id);
 
 CREATE TABLE shedlock (
     name VARCHAR(64) NOT NULL PRIMARY KEY,

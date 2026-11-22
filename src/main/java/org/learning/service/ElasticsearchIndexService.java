@@ -154,7 +154,7 @@ public class ElasticsearchIndexService {
         String trainSql = "SELECT id, name, train_number_up, train_number_down, effective_from, effective_to FROM train";
         String stationTrainSql = """
                 SELECT station_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun
-                FROM station_train WHERE train_id = ? ORDER BY station_order
+                FROM train_route WHERE train_id = ? ORDER BY station_order
                 """;
 
         try (Connection conn = DataSourceUtil.getConnection();

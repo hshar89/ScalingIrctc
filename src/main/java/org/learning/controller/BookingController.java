@@ -146,7 +146,7 @@ public class BookingController {
         CancelBookingResult result = bookingService.cancelBooking(
                 request.getUserId(),
                 request.getBookingId(),
-                request.getBookingDetailIds());
+                request.getBookingPassengerIds());
 
         if (result.getStatus() == CancelBookingResult.Status.FAILED) {
             return ResponseEntity.status(409).body(result);

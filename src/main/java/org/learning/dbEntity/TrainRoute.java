@@ -1,13 +1,17 @@
 package org.learning.dbEntity;
 
+import java.time.LocalTime;
 import java.util.UUID;
 
-public class StationTrain {
+public class TrainRoute {
     private UUID id;
     private UUID stationId;
     private UUID trainId;
     private UUID platformId;
     private Short stationOrder;
+    private LocalTime arrivalTime;
+    private LocalTime departureTime;
+    private Integer distanceKm;
     private Boolean runsMon = true;
     private Boolean runsTue = true;
     private Boolean runsWed = true;
@@ -16,10 +20,10 @@ public class StationTrain {
     private Boolean runsSat = true;
     private Boolean runsSun = true;
 
-    public StationTrain() {
+    public TrainRoute() {
     }
 
-    public StationTrain(UUID id, UUID stationId, UUID trainId, UUID platformId, Short stationOrder,
+    public TrainRoute(UUID id, UUID stationId, UUID trainId, UUID platformId, Short stationOrder,
                         Boolean runsMon, Boolean runsTue, Boolean runsWed,
                         Boolean runsThu, Boolean runsFri, Boolean runsSat, Boolean runsSun) {
         this.id = id;
@@ -74,6 +78,30 @@ public class StationTrain {
 
     public void setStationOrder(Short stationOrder) {
         this.stationOrder = stationOrder;
+    }
+
+    public LocalTime getArrivalTime() {
+        return arrivalTime;
+    }
+
+    public void setArrivalTime(LocalTime arrivalTime) {
+        this.arrivalTime = arrivalTime;
+    }
+
+    public LocalTime getDepartureTime() {
+        return departureTime;
+    }
+
+    public void setDepartureTime(LocalTime departureTime) {
+        this.departureTime = departureTime;
+    }
+
+    public Integer getDistanceKm() {
+        return distanceKm;
+    }
+
+    public void setDistanceKm(Integer distanceKm) {
+        this.distanceKm = distanceKm;
     }
 
     public Boolean getRunsMon() {

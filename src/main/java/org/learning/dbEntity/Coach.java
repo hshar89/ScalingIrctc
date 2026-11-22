@@ -6,6 +6,8 @@ public class Coach {
     private UUID id;
     private String coachType;
     private Integer seats;
+    private Boolean hasTatkal = false;
+    private Integer tatkalQuota = 0;
 
     public Coach() {
     }
@@ -38,5 +40,21 @@ public class Coach {
 
     public void setSeats(Integer seats) {
         this.seats = seats;
+    }
+
+    public Boolean getHasTatkal() {
+        return hasTatkal;
+    }
+
+    public void setHasTatkal(Boolean hasTatkal) {
+        this.hasTatkal = hasTatkal;
+    }
+
+    public Integer getTatkalQuota() {
+        return tatkalQuota;
+    }
+
+    public void setTatkalQuota(Integer tatkalQuota) {
+        this.tatkalQuota = tatkalQuota;
     }
 }

@@ -18,7 +18,7 @@ INSERT INTO train (id, name, train_number_up, train_number_down, effective_from,
 
 -- Station-train mapping with stop order and running days
 -- Mandore Express (12461/12462) - Daily, all stops
-INSERT INTO station_train (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
+INSERT INTO train_route (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
 ('c3d4e5f6-0001-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000001', 'b2c3d4e5-0001-4000-8000-000000000001', NULL, 1, true, true, true, true, true, true, true),
 ('c3d4e5f6-0001-4000-8000-000000000002', 'a1b2c3d4-0001-4000-8000-000000000002', 'b2c3d4e5-0001-4000-8000-000000000001', NULL, 2, true, true, true, true, true, true, true),
 ('c3d4e5f6-0001-4000-8000-000000000003', 'a1b2c3d4-0001-4000-8000-000000000003', 'b2c3d4e5-0001-4000-8000-000000000001', NULL, 3, true, true, true, true, true, true, true),
@@ -28,7 +28,7 @@ INSERT INTO station_train (id, station_id, train_id, platform_id, station_order,
 ('c3d4e5f6-0001-4000-8000-000000000007', 'a1b2c3d4-0001-4000-8000-000000000007', 'b2c3d4e5-0001-4000-8000-000000000001', NULL, 7, true, true, true, true, true, true, true);
 
 -- Ranthambore Express (12465/12466) - Daily, skips Pipar Road and Makrana
-INSERT INTO station_train (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
+INSERT INTO train_route (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
 ('c3d4e5f6-0002-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000001', 'b2c3d4e5-0001-4000-8000-000000000002', NULL, 1, true, true, true, true, true, true, true),
 ('c3d4e5f6-0002-4000-8000-000000000002', 'a1b2c3d4-0001-4000-8000-000000000003', 'b2c3d4e5-0001-4000-8000-000000000002', NULL, 2, true, true, true, true, true, true, true),
 ('c3d4e5f6-0002-4000-8000-000000000003', 'a1b2c3d4-0001-4000-8000-000000000004', 'b2c3d4e5-0001-4000-8000-000000000002', NULL, 3, true, true, true, true, true, true, true),
@@ -36,7 +36,7 @@ INSERT INTO station_train (id, station_id, train_id, platform_id, station_order,
 ('c3d4e5f6-0002-4000-8000-000000000005', 'a1b2c3d4-0001-4000-8000-000000000007', 'b2c3d4e5-0001-4000-8000-000000000002', NULL, 5, true, true, true, true, true, true, true);
 
 -- Marudhar Express (14853/14854) - Daily, all stops
-INSERT INTO station_train (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
+INSERT INTO train_route (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
 ('c3d4e5f6-0003-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000001', 'b2c3d4e5-0001-4000-8000-000000000003', NULL, 1, true, true, true, true, true, true, true),
 ('c3d4e5f6-0003-4000-8000-000000000002', 'a1b2c3d4-0001-4000-8000-000000000002', 'b2c3d4e5-0001-4000-8000-000000000003', NULL, 2, true, true, true, true, true, true, true),
 ('c3d4e5f6-0003-4000-8000-000000000003', 'a1b2c3d4-0001-4000-8000-000000000003', 'b2c3d4e5-0001-4000-8000-000000000003', NULL, 3, true, true, true, true, true, true, true),
@@ -46,7 +46,7 @@ INSERT INTO station_train (id, station_id, train_id, platform_id, station_order,
 ('c3d4e5f6-0003-4000-8000-000000000007', 'a1b2c3d4-0001-4000-8000-000000000007', 'b2c3d4e5-0001-4000-8000-000000000003', NULL, 7, true, true, true, true, true, true, true);
 
 -- Jodhpur Jaipur SF Express (22477/22478) - Mon/Wed/Fri/Sun only, skips Pipar Road
-INSERT INTO station_train (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
+INSERT INTO train_route (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
 ('c3d4e5f6-0004-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000001', 'b2c3d4e5-0001-4000-8000-000000000004', NULL, 1, true, false, true, false, true, false, true),
 ('c3d4e5f6-0004-4000-8000-000000000002', 'a1b2c3d4-0001-4000-8000-000000000003', 'b2c3d4e5-0001-4000-8000-000000000004', NULL, 2, true, false, true, false, true, false, true),
 ('c3d4e5f6-0004-4000-8000-000000000003', 'a1b2c3d4-0001-4000-8000-000000000004', 'b2c3d4e5-0001-4000-8000-000000000004', NULL, 3, true, false, true, false, true, false, true),
@@ -54,7 +54,7 @@ INSERT INTO station_train (id, station_id, train_id, platform_id, station_order,
 ('c3d4e5f6-0004-4000-8000-000000000005', 'a1b2c3d4-0001-4000-8000-000000000007', 'b2c3d4e5-0001-4000-8000-000000000004', NULL, 5, true, false, true, false, true, false, true);
 
 -- Summer Special (04853/04854) - Daily during validity period, express stops only
-INSERT INTO station_train (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
+INSERT INTO train_route (id, station_id, train_id, platform_id, station_order, runs_mon, runs_tue, runs_wed, runs_thu, runs_fri, runs_sat, runs_sun) VALUES
 ('c3d4e5f6-0005-4000-8000-000000000001', 'a1b2c3d4-0001-4000-8000-000000000001', 'b2c3d4e5-0001-4000-8000-000000000005', NULL, 1, true, true, true, true, true, true, true),
 ('c3d4e5f6-0005-4000-8000-000000000002', 'a1b2c3d4-0001-4000-8000-000000000004', 'b2c3d4e5-0001-4000-8000-000000000005', NULL, 2, true, true, true, true, true, true, true),
 ('c3d4e5f6-0005-4000-8000-000000000003', 'a1b2c3d4-0001-4000-8000-000000000007', 'b2c3d4e5-0001-4000-8000-000000000005', NULL, 3, true, true, true, true, true, true, true);
